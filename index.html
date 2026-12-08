@@ -645,7 +645,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 // ===== GOOGLE SHEETS CONFIG =====
 const BASE_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTNFzdg4-t2Fift5-qfYweFSVlXFYE-IWbeHlTHY_2747OzYS0UzVKgIQtcFaufoMkqNDEb52S4QS49/pub';
 const SHEET_GIDS = {
-  glosario:     '0',
+  glosario:     '2084283219',
   apertura2023: '1601173728',
   clausura2023: '384156271',
   apertura2024: '700061613',
@@ -653,6 +653,7 @@ const SHEET_GIDS = {
   apertura2025: '1056634428',
   clausura2025: '1056319980',
   apertura2026: '678289834',
+  clausura2026: '884594158',
 };
 
 function sheetUrl(gid) {
@@ -862,7 +863,7 @@ function extractMatches(rows) {
       const fase = r7 || currentFase || '';
       if (fase) currentFase = fase;
       const igRaw = (row[6]||'').trim();
-      const ig = igRaw ? (igRaw.startsWith('http') ? igRaw : 'https://' + igRaw) : '';
+      const ig = /instagram.com/.test(igRaw) ? (igRaw.startsWith('http') ? igRaw : 'https://' + igRaw) : '';
 
       if (currentTipo === 'Copa') {
         if (pendingIda && pendingIda.rival === r0) {
@@ -957,6 +958,7 @@ async function loadAllSheets() {
       ['Apertura 2025', SHEET_GIDS.apertura2025],
       ['Clausura 2025', SHEET_GIDS.clausura2025],
       ['Apertura 2026', SHEET_GIDS.apertura2026],
+      ['Clausura 2026', SHEET_GIDS.clausura2026],
     ];
 
     for (const [name, gid] of sheetKeys) {
@@ -1076,8 +1078,8 @@ function updateHomePage() {
 }
 
 function updateCharts() {
-  const seasonKeys = ['Apertura 2023','Clausura 2023','Apertura 2024','Clausura 2024','Apertura 2025','Clausura 2025','Apertura 2026'];
-  const labels = ['Ap.23','Cl.23','Ap.24','Cl.24','Ap.25','Cl.25','Ap.26'];
+  const seasonKeys = ['Apertura 2023','Clausura 2023','Apertura 2024','Clausura 2024','Apertura 2025','Clausura 2025','Apertura 2026','Clausura 2026'];
+  const labels = ['Ap.23','Cl.23','Ap.24','Cl.24','Ap.25','Cl.25','Ap.26','Cl.26'];
   const gf = seasonKeys.map(k => allSeasons[k]?.resumen?.gf || 0);
   const gc = seasonKeys.map(k => allSeasons[k]?.resumen?.gc || 0);
   const pts = seasonKeys.map(k => allSeasons[k]?.resumen?.pts || 0);
@@ -1557,7 +1559,7 @@ function applyFilter(tipo, el, key) {
   document.getElementById('matches-area').innerHTML = renderMatchesList(s.partidos, tipo);
 }// Build season selector cards
 function buildSeasonGrid() {
-  const allKeys = ['Apertura 2023','Clausura 2023','Apertura 2024','Clausura 2024','Apertura 2025','Clausura 2025','Apertura 2026'];
+  const allKeys = ['Apertura 2023','Clausura 2023','Apertura 2024','Clausura 2024','Apertura 2025','Clausura 2025','Apertura 2026','Clausura 2026'];
   const grid = document.getElementById('season-grid');
   grid.innerHTML = allKeys.map((key, i) => {
     const s = allSeasons[key];
