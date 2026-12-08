@@ -197,7 +197,7 @@ function buildHistory(csv){
         continue}
       const i=r.findIndex((x,j)=>j<8&&/^Posición/.test(x));
       if(sec&&i>=0){const v=r[i].replace('Posición','').trim()||r[i+1];if(v)pos[sec]=v}
-      if(r[2]==='Wehen'&&/^d+$/.test(r[1]))tablaPos=r[1]+'°';
+      if(r[2]==='Wehen'&&Number(r[1])>0)tablaPos=r[1]+'°';
     }
     if(pos.torneo||tablaPos)HIST.push({c:'Palmarés',q:`¿En qué puesto terminó Wehen el torneo del ${season}?`,r:pos.torneo||tablaPos});
     if(pos.copa)HIST.push({c:'Palmarés',q:`¿En qué puesto terminó Wehen en la ${pos.nombre} del ${season}?`,r:pos.copa});
