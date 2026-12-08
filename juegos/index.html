@@ -188,6 +188,19 @@ function buildHistory(csv){
       if(!tipo){if(r[1]&&r[2]&&+r[3]>0||r[1]&&r[2]&&+r[12]>0)DEBUT[r[1]+' '+r[2]]??=season;continue}
       if(r[0]&&r[0]!=='GLOBAL'&&r[0]!=='LIBRE'&&/^\d+$/.test(r[1])&&/^\d+$/.test(r[2]))ms.push({tipo,rival:r[0],gf:+r[1],gc:+r[2],goles:(r[3]||'').replace('Levertatto','Leveratto')});
     }
+    // Palmarés: copa que jugó y posiciones
+    let sec=null,tablaPos=null;const pos={};
+    for(const r of R){
+      if(r[0]==='VS'){sec=/COPA|SUPER/.test(r[7])?'copa':'torneo';
+        if(sec==='copa'){const copa=r[7].replace(/s*20dd/,"").toLowerCase().replace(/(^| )(copa|oro|plata|bronce|superpremier)/g,(m)=>m.toUpperCase().slice(0,m[0]===' '?2:1)+m.slice(m[0]===' '?2:1));
+          HIST.push({c:'Palmarés',q:`¿Qué copa jugó Wehen en el ${season}?`,r:copa.split(" 20")[0]});pos.nombre=copa.split(" 20")[0]}
+        continue}
+      const i=r.findIndex((x,j)=>j<8&&/^Posición/.test(x));
+      if(sec&&i>=0){const v=r[i].replace('Posición','').trim()||r[i+1];if(v)pos[sec]=v}
+      if(r[2]==='Wehen'&&/^d+$/.test(r[1]))tablaPos=r[1]+'°';
+    }
+    if(pos.torneo||tablaPos)HIST.push({c:'Palmarés',q:`¿En qué puesto terminó Wehen el torneo del ${season}?`,r:pos.torneo||tablaPos});
+    if(pos.copa)HIST.push({c:'Palmarés',q:`¿En qué puesto terminó Wehen en la ${pos.nombre} del ${season}?`,r:pos.copa});
     const seen={};
     ms.forEach(m=>{const k=m.tipo+m.rival;seen[k]=(seen[k]||0)+1;m.n=seen[k]});
     for(const m of ms){
