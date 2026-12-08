@@ -233,8 +233,9 @@ function qs(){
   const draw=(done)=>{
     const val=n<=2?3:n<=4?2:1;
     $('#game').innerHTML=`<div>¿Quién soy? · ${done?'resuelto':'vale '+val+(val>1?' puntos':' punto')}</div>
+    <div style="margin-top:10px;color:#777;font-size:13px">Respuesta (no la leas)</div><div style="font-size:26px;font-weight:800;color:var(--gold)">${esc(p.name)}</div>
     ${clues.slice(0,n).map(c=>`<div class="q">${esc(c)}</div>`).join('')}
-    ${done?`<div class="big">${esc(p.name)}</div>`:''}
+    
     <div class="row">${done?'':`<button class="main" id="more" ${n===clues.length?'disabled':''}>Otra pista</button>${teams.map((t,i)=>`<button data-w="${i}">Adivinó ${esc(t.n)}</button>`).join('')}<button id="give">Nadie</button>`}<button id="nx">Siguiente jugador</button></div>`;
     $('#nx').onclick=qs;
     if(done)return;
