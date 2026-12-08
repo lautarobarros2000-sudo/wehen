@@ -112,7 +112,7 @@ function mmTurn(k,ref,deck){
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
     const ok=Math.sign(next[k]-ref[k])===+b.dataset.a;
     $('#hid').textContent=next[k];$('#hid').className='big '+(ok?'ok':'no');
-    if(ok){turn=1-turn;score();$('#act').innerHTML='<span class="ok">¡Bien!</span><button class="main" id="go">Siguiente</button>';$('#go').onclick=()=>mmTurn(k,next,deck)}
+    if(ok){const hit=turn;turn=1-turn;point(hit);$('#act').innerHTML='<span class="ok">¡Bien! +1</span><button class="main" id="go">Siguiente</button>';$('#go').onclick=()=>mmTurn(k,next,deck)}
     else{const w=1-turn;point(w);$('#act').innerHTML=`<span class="no">¡Erró! Punto para ${esc(teams[w].n)}</span><button id="go">Nueva ronda</button>`;$('#go').onclick=mm}
   });
 }
