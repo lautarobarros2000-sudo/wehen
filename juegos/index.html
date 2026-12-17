@@ -355,6 +355,13 @@ const isFirstRoundTeam=t=>T.br[0].some(m=>m.a.t===t||m.b.t===t);
 function clearFrom(r,m){T.br[r][m].w=null;T.br.forEach((rd,ri)=>rd.forEach((x,mi)=>{if(ri>r&&[x.a,x.b].some(s=>s.w&&s.w[0]===r&&s.w[1]===m))clearFrom(ri,mi)}))}
 function togglePlayer(n){if(editMode){T.pots=T.pots.map(p=>p.filter(x=>x!==n));T.off=T.off.filter(x=>x!==n)}else T.off=T.off.includes(n)?T.off.filter(x=>x!==n):[...T.off,n];tsave();tn()}
 function addPlayer(i){const v=$('#np'+i).value.trim();if(!v||T.pots.flat().includes(v))return;T.pots[i].push(v);tsave();tn()}
+function cerrarPartido(){
+  if(!activeMatch)return;const[r,i,a,b]=activeMatch;
+  if(teams[0].p===teams[1].p)return alert('Empate ('+teams[0].p+'-'+teams[1].p+'): desempaten con ¿Quién soy? y cerralo de nuevo');
+  const w=teams[0].p>teams[1].p?a:b;
+  if(!confirm('Gana '+T.teams[w].n+' ('+teams[0].p+'-'+teams[1].p+'). ¿Cerrar el partido?'))return;
+  T.br[r][i].w=w;activeMatch=null;$('#vsinfo').textContent='';tsave();document.querySelector('nav [data-g=tn]').click();
+}
 function fixture(){
   let n=0,nextMsg='';
   const ready=(m)=>{const a=slotTeam(m.a),b=slotTeam(m.b);return m.w==null&&a!=null&&b!=null};
@@ -394,12 +401,12 @@ function tn(){
   document.querySelectorAll('[data-undo]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.undo.split(',').map(Number);clearFrom(r,i);tsave();tn()});
   document.querySelectorAll('[data-play]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.play.split(',').map(Number),m=T.br[r][i],a=slotTeam(m.a),b=slotTeam(m.b);
     teams=[{n:T.teams[a].n,p:0},{n:T.teams[b].n,p:0}];turn=0;save();score();activeMatch=[r,i,a,b];
-    $('#vsinfo').innerHTML=`<b>${esc(T.teams[a].n)}:</b> ${members(a)}<br><b>${esc(T.teams[b].n)}:</b> ${members(b)}`;
+    $('#vsinfo').innerHTML=`<b>${esc(T.teams[a].n)}:</b> ${members(a)}<br><b>${esc(T.teams[b].n)}:</b> ${members(b)}<br><button class="small" id="cerrar" style="margin-top:6px">🏁 Cerrar partido y marcar ganador</button>`;$('#cerrar').onclick=cerrarPartido;
     $('#game').innerHTML=`<div class="q">${esc(T.teams[a].n)} vs ${esc(T.teams[b].n)}</div><div>Elegí el juego (sugerido: Mayor o menor, Aproximación y Nombrar 3; si empatan, ¿Quién soy?)</div>
     <div class="row">${[['mm','Mayor o menor'],['ap','Aproximación'],['nm','Nombrar 3'],['qs','¿Quién soy?'],['hs','Historia']].map(([k,n])=>`<button data-go="${k}">${n}</button>`).join('')}</div>
-    <div class="row"><button class="main" id="back">Volver al torneo</button></div>`;
+    <div class="row"><button class="main" id="close2">🏁 Cerrar partido y marcar ganador</button><button id="back">Volver al torneo</button></div>`;
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.querySelector(`nav [data-g=${b.dataset.go}]`).click());
-    $('#back').onclick=()=>document.querySelector('nav [data-g=tn]').click();$('#game').scrollIntoView({block:'nearest'})});
+    $('#close2').onclick=cerrarPartido;$('#back').onclick=()=>document.querySelector('nav [data-g=tn]').click();$('#game').scrollIntoView({block:'nearest'})});
   document.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.close.split(',').map(Number);
     if(teams[0].p===teams[1].p)return alert('Empate: desempaten con ¿Quién soy?');
     T.br[r][i].w=teams[0].p>teams[1].p?activeMatch[2]:activeMatch[3];activeMatch=null;$('#vsinfo').textContent='';tsave();tn()});
