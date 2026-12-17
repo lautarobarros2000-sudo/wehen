@@ -31,6 +31,7 @@ nav button.on{border-color:var(--gold);color:var(--gold)}
 input.num{width:130px;font-size:26px;text-align:center;border-radius:10px;border:1px solid var(--line);background:#000;color:#fff;padding:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
 .chips span{background:#222;border-radius:20px;padding:6px 14px}
+#tnb{grid-column:1/-1}
 #src{font-size:12px;color:#777;margin-top:16px}
 button,input,select{touch-action:manipulation}
 button{min-height:44px}
@@ -60,6 +61,7 @@ button{min-height:44px}
 <body>
 <h1>Pijaolimpiadas · Wehen</h1>
 <div class="score" id="score"></div>
+<div id="vsinfo" style="font-size:13px;color:#aaa;margin-top:6px"></div>
 <nav>
   <button data-g="mm">Mayor o menor</button>
   <button data-g="ap">Aproximación</button>
@@ -67,6 +69,7 @@ button{min-height:44px}
   <button data-g="qs">¿Quién soy?</button>
   <button data-g="hs">Historia</button>
   <button data-g="fn">Final</button>
+  <button data-g="tn" id="tnb">🏆 Torneo</button>
   <button id="reset">Reiniciar puntos</button>
 </nav>
 <div class="box" id="game">Cargando datos...</div>
@@ -314,7 +317,82 @@ function fn(){
   };
 }
 
-const GAMES={mm,ap,nm,qs,hs,fn};
+// ---- Torneo ----
+const POTS0=[['Guayo','Lofa','Colo','Pancho','Plancha','Lombar','Gero','Javito','Mago'],['Lucas','Damasco','Feli','Pola','Carre','Bocha','Pocho','Pala','Juampi'],['Chute','Turro','Joaco','Toro','Chiro','Marciano','Joaco R','Ema','Facu']];
+let T=(()=>{try{return JSON.parse(localStorage.getItem('wt'))}catch(e){return null}})()||{pots:POTS0,off:[],teams:null,br:null};
+const tsave=()=>{try{localStorage.setItem('wt',JSON.stringify(T))}catch(e){}};
+let editMode=false,activeMatch=null;
+const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function buildBracket(n){
+  let S=1;while(S<n)S*=2;
+  const order=shuffle([...Array(n).keys()]),nb=S-n;
+  const rounds=[],r1=[],rest=order.slice(nb);
+  for(let i=0;i<rest.length;i+=2)r1.push({a:{t:rest[i]},b:{t:rest[i+1]},w:null});
+  let cur=[...order.slice(0,nb).map(t=>({t}))];
+  if(r1.length){rounds.push(r1);r1.forEach((m,i)=>cur.push({w:[0,i]}))}
+  while(cur.length>1){const ms=[];for(let i=0;i<cur.length;i+=2)ms.push({a:cur[i],b:cur[i+1],w:null});rounds.push(ms);cur=ms.map((m,i)=>({w:[rounds.length-1,i]}))}
+  return rounds;
+}
+function sortear(){
+  const pres=T.pots.map(p=>p.filter(x=>!T.off.includes(x)));
+  const nT=Math.floor(pres.flat().length/3);
+  if(nT<2)return alert('Hacen falta al menos 6 jugadores');
+  const teams=Array.from({length:nT},()=>[]),left=[];
+  pres.forEach((p,pi)=>{const o=shuffle([...teams.keys()]);shuffle(p).forEach((name,i)=>{(i<nT?teams[o[i]]:left).push({name,pot:pi+1})})});
+  for(const t of teams)while(t.length<3&&left.length){let k=left.findIndex(x=>!t.some(y=>y.pot===x.pot));if(k<0)k=0;t.push(left.splice(k,1)[0])}
+  left.forEach(x=>{const m=Math.min(...teams.map(t=>t.length));pick(teams.filter(t=>t.length===m)).push(x)});
+  T.teams=teams.map((m,i)=>({n:'Equipo '+LET[i],m}));T.br=buildBracket(nT);activeMatch=null;tsave();
+}
+const slotTeam=s=>s.t!==undefined?s.t:T.br[s.w[0]][s.w[1]].w;
+const members=i=>T.teams[i].m.map(x=>esc(x.name)).join(', ');
+function roundName(r){if(r===0&&T.br[1]&&T.br[1].length*2>T.br[0].length)return 'Ronda previa';const left=T.br.length-1-r;return left===0?'Final':left===1?'Semifinales':left===2?'Cuartos de final':left===3?'Octavos de final':'Ronda '+(r+1)}
+function slotLabel(s){const t=slotTeam(s);if(t!=null&&t!==undefined)return `<b>${esc(T.teams[t].n)}</b><br><small>${members(t)}</small>`+(s.t!==undefined&&T.br.length>1&&T.br[0].every(m=>m.a.t!==s.t&&m.b.t!==s.t)&&s.t!==undefined&&!isFirstRoundTeam(s.t)?' <small style="color:var(--gold)">(libre)</small>':'');return '<span style="color:#777">Ganador del partido anterior</span>'}
+const isFirstRoundTeam=t=>T.br[0].some(m=>m.a.t===t||m.b.t===t);
+function clearFrom(r,m){T.br[r][m].w=null;T.br.forEach((rd,ri)=>rd.forEach((x,mi)=>{if(ri>r&&[x.a,x.b].some(s=>s.w&&s.w[0]===r&&s.w[1]===m))clearFrom(ri,mi)}))}
+function togglePlayer(n){if(editMode){T.pots=T.pots.map(p=>p.filter(x=>x!==n));T.off=T.off.filter(x=>x!==n)}else T.off=T.off.includes(n)?T.off.filter(x=>x!==n):[...T.off,n];tsave();tn()}
+function addPlayer(i){const v=$('#np'+i).value.trim();if(!v||T.pots.flat().includes(v))return;T.pots[i].push(v);tsave();tn()}
+function tn(){
+  if(!T.teams){
+    const pres=T.pots.map(p=>p.filter(x=>!T.off.includes(x))),n=pres.flat().length,nT=Math.floor(n/3);
+    $('#game').innerHTML=`<div class="q">Torneo · ¿quién juega hoy?</div><div>Tocá los nombres para marcar a los que juegan</div>
+    ${T.pots.map((p,i)=>`<div style="margin-top:14px"><b style="color:var(--gold)">Bombo ${i+1}</b> <small>(${pres[i].length}/${p.length})</small><div class="chips">${p.map(x=>`<span data-p="${esc(x)}" style="cursor:pointer;${T.off.includes(x)?'opacity:.35;text-decoration:line-through':'background:#3a3010;color:#fff'}">${esc(x)}${editMode?' ✕':''}</span>`).join('')}</div>
+    ${editMode?`<div class="row"><input id="np${i}" placeholder="Agregar al bombo ${i+1}" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:#000;color:#fff"><button class="small" data-add="${i}">Agregar</button></div>`:''}</div>`).join('')}
+    <div class="q">${n} jugadores · ${nT>=2?nT+' equipos':'faltan para armar equipos'}</div>
+    ${n%3&&nT>=2?`<div style="color:#999;font-size:14px">${n%3===1?'Sobra 1 jugador: va de cuarto en un equipo':'Sobran 2 jugadores: van de cuarto en dos equipos'}</div>`:''}
+    <div class="row"><button class="main" id="draw" ${nT<2?'disabled':''}>Sortear equipos</button><button id="ed">${editMode?'Listo':'Editar bombos'}</button><button id="all">Marcar a todos</button></div>`;
+    document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>togglePlayer(e.dataset.p));
+    document.querySelectorAll('[data-add]').forEach(e=>e.onclick=()=>addPlayer(+e.dataset.add));
+    $('#draw').onclick=()=>{sortear();tn()};$('#ed').onclick=()=>{editMode=!editMode;tn()};$('#all').onclick=()=>{T.off=[];tsave();tn()};
+    return;
+  }
+  const fin=T.br[T.br.length-1][0],champ=fin.w;
+  $('#game').innerHTML=`${champ!=null?`<div class="big" style="font-size:34px">🏆 ${esc(T.teams[champ].n)}</div><div class="q ok">${members(champ)}</div>`:''}
+  <div class="q">Equipos</div><div class="vs" style="text-align:left">${T.teams.map(t=>`<div><b>${esc(t.n)}</b><br>${t.m.map(x=>`${esc(x.name)} <small style="color:#777">B${x.pot}</small>`).join('<br>')}</div>`).join('')}</div>
+  <div class="q">Fixture</div>
+  <div style="color:#999;font-size:14px">Cada partido: 1 ronda de Mayor o menor, 1 de Aproximación y 1 de Nombrar 3. Si empatan, ¿Quién soy?</div>
+  ${T.br.map((rd,r)=>`<div style="margin-top:16px;color:var(--gold);font-weight:700">${roundName(r)}</div>${rd.map((m,i)=>{
+    const a=slotTeam(m.a),b=slotTeam(m.b),ready=a!=null&&b!=null,act=activeMatch&&activeMatch[0]===r&&activeMatch[1]===i;
+    return `<div class="box" style="margin-top:8px;padding:12px;${act?'border-color:var(--gold)':''}"><div class="vs" style="text-align:left"><div>${slotLabel(m.a)}</div><div>${slotLabel(m.b)}</div></div>
+    ${m.w!=null?`<div class="row"><span class="ok">✓ Ganó ${esc(T.teams[m.w].n)}</span><button class="small" data-undo="${r},${i}">Deshacer</button></div>`
+     :ready?`<div class="row"><button class="main" data-play="${r},${i}">Jugar</button>${act?`<button data-close="${r},${i}">Cerrar con el marcador (${teams[0].p}-${teams[1].p})</button>`:''}<button data-win="${r},${i},${a}">Ganó ${esc(T.teams[a].n)}</button><button data-win="${r},${i},${b}">Ganó ${esc(T.teams[b].n)}</button></div>`:''}</div>`}).join('')}`).join('')}
+  <div class="row" style="margin-top:20px"><button id="newt">Nuevo sorteo / cambiar jugadores</button></div>`;
+  document.querySelectorAll('[data-win]').forEach(e=>e.onclick=()=>{const[r,i,t]=e.dataset.win.split(',').map(Number);T.br[r][i].w=t;activeMatch=null;$('#vsinfo').textContent='';tsave();tn()});
+  document.querySelectorAll('[data-undo]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.undo.split(',').map(Number);clearFrom(r,i);tsave();tn()});
+  document.querySelectorAll('[data-play]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.play.split(',').map(Number),m=T.br[r][i],a=slotTeam(m.a),b=slotTeam(m.b);
+    teams=[{n:T.teams[a].n,p:0},{n:T.teams[b].n,p:0}];turn=0;save();score();activeMatch=[r,i,a,b];
+    $('#vsinfo').innerHTML=`<b>${esc(T.teams[a].n)}:</b> ${members(a)}<br><b>${esc(T.teams[b].n)}:</b> ${members(b)}`;
+    $('#game').innerHTML=`<div class="q">${esc(T.teams[a].n)} vs ${esc(T.teams[b].n)}</div><div>Elegí el juego (sugerido: Mayor o menor, Aproximación y Nombrar 3; si empatan, ¿Quién soy?)</div>
+    <div class="row">${[['mm','Mayor o menor'],['ap','Aproximación'],['nm','Nombrar 3'],['qs','¿Quién soy?'],['hs','Historia']].map(([k,n])=>`<button data-go="${k}">${n}</button>`).join('')}</div>
+    <div class="row"><button class="main" id="back">Volver al torneo</button></div>`;
+    document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.querySelector(`nav [data-g=${b.dataset.go}]`).click());
+    $('#back').onclick=()=>document.querySelector('nav [data-g=tn]').click();$('#game').scrollIntoView({block:'nearest'})});
+  document.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.close.split(',').map(Number);
+    if(teams[0].p===teams[1].p)return alert('Empate: desempaten con ¿Quién soy?');
+    T.br[r][i].w=teams[0].p>teams[1].p?activeMatch[2]:activeMatch[3];activeMatch=null;$('#vsinfo').textContent='';tsave();tn()});
+  $('#newt').onclick=()=>{if(T.br.flat().some(m=>m.w!=null)&&!confirm('Se pierde el torneo en curso. ¿Seguro?'))return;T.teams=null;T.br=null;activeMatch=null;$('#vsinfo').textContent='';tsave();tn()};
+}
+
+const GAMES={mm,ap,nm,qs,hs,fn,tn};
 const toGame=()=>{if(innerWidth<=600)$('#game').scrollIntoView({block:'nearest'})};
 document.querySelectorAll('nav [data-g]').forEach(b=>b.onclick=()=>{if(!P.length)return;clearInterval(timer);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));GAMES[b.dataset.g]();toGame()});
 $('#reset').onclick=()=>{if(confirm('¿Poner los puntos en 0?')){teams.forEach(t=>t.p=0);save();score()}};
