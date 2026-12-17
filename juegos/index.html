@@ -370,16 +370,17 @@ function fixture(){
 function tn(){
   if(!T.teams){
     const pres=T.pots.map(p=>p.filter(x=>!T.off.includes(x))),n=pres.flat().length,nT=Math.floor(n/3);
-    $('#game').innerHTML=`<div class="q">Torneo · ¿quién juega hoy?</div><div>Tocá los nombres para marcar a los que juegan</div>
-    ${T.pots.map((p,i)=>`<div style="margin-top:14px"><b style="color:var(--gold)">Bombo ${i+1}</b> <small>(${pres[i].length}/${p.length})</small><div class="chips">${p.map(x=>`<span data-p="${esc(x)}" style="cursor:pointer;${T.off.includes(x)?'opacity:.35;text-decoration:line-through':'background:#3a3010;color:#fff'}">${esc(x)}${editMode?' ✕':''}</span>`).join('')}</div>
+    $('#game').innerHTML=`<div class="q">Torneo · ¿quién juega hoy?</div><div>Tocá un nombre para sumarlo (✓) o sacarlo del torneo</div>
+    ${T.pots.map((p,i)=>`<div style="margin-top:14px"><b style="color:var(--gold)">Bombo ${i+1}</b> <small>(${pres[i].length}/${p.length})</small><div class="chips">${p.map(x=>`<span data-p="${esc(x)}" style="cursor:pointer;${T.off.includes(x)?'opacity:.35;text-decoration:line-through':'background:#3a3010;color:#fff'}">${T.off.includes(x)||editMode?'':'✓ '}${esc(x)}${editMode?' ✕':''}</span>`).join('')}</div>
     ${editMode?`<div class="row"><input id="np${i}" placeholder="Agregar al bombo ${i+1}" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:#000;color:#fff"><button class="small" data-add="${i}">Agregar</button></div>`:''}</div>`).join('')}
     <div class="q">${n} jugadores · ${nT>=2?nT+' equipos':'faltan para armar equipos'}</div>
     ${n%3&&nT>=2?`<div style="color:#999;font-size:14px">${n%3===1?'Sobra 1 jugador: va de cuarto en un equipo':'Sobran 2 jugadores: van de cuarto en dos equipos'}</div>`:''}
-    <div class="row"><button class="main" id="draw" ${nT<2?'disabled':''}>Sortear equipos</button><button id="ed">${editMode?'Listo':'Editar bombos'}</button><button id="all">Marcar a todos</button></div>
+    <div class="row"><button class="main" id="draw" ${nT<2?'disabled':''}>Sortear equipos</button><button id="ed">${editMode?'Listo':'Editar bombos'}</button><button id="all">Marcar a todos</button><button id="none">Desmarcar a todos</button></div>
     <div class="row"><button id="rst" class="small">Reiniciar todo (bombos originales)</button></div>`;
     document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>togglePlayer(e.dataset.p));
     document.querySelectorAll('[data-add]').forEach(e=>e.onclick=()=>addPlayer(+e.dataset.add));
     $('#draw').onclick=()=>{sortear();tn()};$('#ed').onclick=()=>{editMode=!editMode;tn()};$('#all').onclick=()=>{T.off=[];tsave();tn()};
+    $('#none').onclick=()=>{T.off=T.pots.flat();tsave();tn()};
     $('#rst').onclick=()=>{if(!confirm('Se borran los cambios en los bombos y el torneo. ¿Seguro?'))return;T={pots:JSON.parse(JSON.stringify(POTS0)),off:[],teams:null,br:null};editMode=false;activeMatch=null;tnView='p';$('#vsinfo').textContent='';tsave();tn()};
     return;
   }
