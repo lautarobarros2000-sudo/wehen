@@ -98,33 +98,48 @@ function score(){
 }
 function point(i,d=1){teams[i].p=Math.max(0,teams[i].p+d);save();score()}
 
-// ---- Mayor o menor ----
+// ---- Mayor o menor (penales, muerte súbita) ----
 const MM=['pj','g','a','tit','sup'];
 let lastK='';
 function mm(){
-  $('#game').innerHTML=`<div class="q">La categoría sale al azar</div>
-  <div class="row">Empieza: <button class="small" data-t="0">${esc(teams[0].n)}</button><button class="small" data-t="1">${esc(teams[1].n)}</button></div>
-  <div class="row"><button class="main" id="go">Arrancar ronda</button></div>`;
+  $('#game').innerHTML=`<div class="q">Mayor o menor · penales</div>
+  <div style="color:#999;font-size:14px">Cada ronda tira un equipo y después el otro, con la categoría al azar.<br>Si uno acierta y el otro erra, el que acertó suma 1 punto. Si aciertan los dos, siguen. Si erran los dos, se repite.</div>
+  <div class="row">Tira primero: <button class="small" data-t="0">${esc(teams[0].n)}</button><button class="small" data-t="1">${esc(teams[1].n)}</button></div>
+  <div class="row"><button class="main" id="go">Arrancar</button></div>`;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{turn=+b.dataset.t;score()});
-  $('#go').onclick=()=>{const k=lastK=pick(MM.filter(x=>x!==lastK));const deck=shuffle(P.filter(p=>p[k]>0));mmTurn(k,deck.pop(),deck)};
+  $('#go').onclick=()=>mmRound(turn);
 }
 // El siguiente sale al azar entre los 5 con el número más parecido (sin empates)
 function closest(k,ref,deck){
   const l=deck.filter(p=>p[k]!==ref[k]).sort((a,b)=>Math.abs(a[k]-ref[k])-Math.abs(b[k]-ref[k]));
   return l.length?pick(l.slice(0,5)):null;
 }
-function mmTurn(k,ref,deck){
-  const next=closest(k,ref,deck);
-  if(!next){$('#game').innerHTML='<div class="q">Se terminaron los jugadores: empate</div>';return}
-  deck.splice(deck.indexOf(next),1);
-  $('#game').innerHTML=`<div class="q">${STATS[k][0]}</div><div>Le toca a <b>${esc(teams[turn].n)}</b></div>
+function mmRound(first){
+  const k=lastK=pick(MM.filter(x=>x!==lastK));
+  const deck=shuffle(P.filter(p=>p[k]>0));
+  mmShot({k,deck,ref:deck.pop(),first,res:[null,null]},0);
+}
+function mmShot(st,i){
+  const t=i===0?st.first:1-st.first,k=st.k;turn=t;score();
+  const next=closest(k,st.ref,st.deck);
+  if(!next){$('#game').innerHTML='<div class="q">Se terminaron los jugadores</div><div class="row"><button class="main" id="go">Nueva ronda</button></div>';$('#go').onclick=()=>mmRound(st.first);return}
+  st.deck.splice(st.deck.indexOf(next),1);const ref=st.ref;
+  $('#game').innerHTML=`<div class="q">${STATS[k][0]}</div>
+  <div>Tira <b>${esc(teams[t].n)}</b>${i===1?` · ${esc(teams[st.first].n)} ${st.res[st.first]?'<span class="ok">metió</span>':'<span class="no">erró</span>'}`:''}</div>
   <div class="vs" style="margin-top:14px"><div>${label(ref)}<div class="big">${ref[k]}</div></div><div>${label(next)}<div class="big" id="hid">?</div></div></div>
   <div class="row" id="act"><button class="main" data-a="1">▲ Mayor</button><button class="main" data-a="-1">▼ Menor</button></div>`;
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
-    const ok=Math.sign(next[k]-ref[k])===+b.dataset.a;
+    const ok=Math.sign(next[k]-ref[k])===+b.dataset.a;st.res[t]=ok;st.ref=next;
     $('#hid').textContent=next[k];$('#hid').className='big '+(ok?'ok':'no');
-    if(ok){const hit=turn;turn=1-turn;point(hit);$('#act').innerHTML='<span class="ok">¡Bien! +1</span><button class="main" id="go">Siguiente</button>';$('#go').onclick=()=>mmTurn(k,next,deck)}
-    else{const w=1-turn;point(w);$('#act').innerHTML=`<span class="no">¡Erró! Punto para ${esc(teams[w].n)}</span><button id="go">Nueva ronda</button>`;$('#go').onclick=mm}
+    const msg=ok?'<span class="ok">¡Metió!</span>':'<span class="no">Erró</span>';
+    if(i===0){$('#act').innerHTML=msg+'<button class="main" id="go">Tira '+esc(teams[1-t].n)+'</button>';$('#go').onclick=()=>mmShot(st,1);return}
+    const [x,y]=[st.res[0],st.res[1]];
+    let res,nf=st.first,btn='Nueva ronda';
+    if(x&&y){res='Metieron los dos: seguimos';btn='Siguiente ronda'}
+    else if(!x&&!y){res='Erraron los dos: se repite'}
+    else{const w=x?0:1;point(w);res='Punto para <b>'+esc(teams[w].n)+'</b>';nf=1-st.first}
+    $('#act').innerHTML=msg+'<div class="q">'+res+'</div><button class="main" id="go">'+btn+'</button>';
+    $('#go').onclick=()=>mmRound(nf);
   });
 }
 
