@@ -96,17 +96,25 @@ function score(){
 function point(i,d=1){teams[i].p=Math.max(0,teams[i].p+d);save();score()}
 
 // ---- Mayor o menor ----
+const MM=['pj','g','a','tit','sup'];
+let lastK='';
 function mm(){
-  $('#game').innerHTML=`<div class="q">Elegí la categoría</div><div class="row">${Object.entries(STATS).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('')}</div>
-  <div class="row">Empieza: <button class="small" data-t="0">${esc(teams[0].n)}</button><button class="small" data-t="1">${esc(teams[1].n)}</button></div>`;
+  $('#game').innerHTML=`<div class="q">La categoría sale al azar</div>
+  <div class="row">Empieza: <button class="small" data-t="0">${esc(teams[0].n)}</button><button class="small" data-t="1">${esc(teams[1].n)}</button></div>
+  <div class="row"><button class="main" id="go">Arrancar ronda</button></div>`;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{turn=+b.dataset.t;score()});
-  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const deck=shuffle(P);mmTurn(b.dataset.k,deck.pop(),deck)});
+  $('#go').onclick=()=>{const k=lastK=pick(MM.filter(x=>x!==lastK));const deck=shuffle(P.filter(p=>p[k]>0));mmTurn(k,deck.pop(),deck)};
+}
+// El siguiente sale al azar entre los 5 con el número más parecido (sin empates)
+function closest(k,ref,deck){
+  const l=deck.filter(p=>p[k]!==ref[k]).sort((a,b)=>Math.abs(a[k]-ref[k])-Math.abs(b[k]-ref[k]));
+  return l.length?pick(l.slice(0,5)):null;
 }
 function mmTurn(k,ref,deck){
-  while(deck.length&&deck[deck.length-1][k]===ref[k])deck.pop();
-  if(!deck.length){$('#game').innerHTML='<div class="q">Se terminaron los jugadores: empate</div>';return}
-  const next=deck.pop();
-  $('#game').innerHTML=`<div>${STATS[k][0]} · le toca a <b>${esc(teams[turn].n)}</b></div>
+  const next=closest(k,ref,deck);
+  if(!next){$('#game').innerHTML='<div class="q">Se terminaron los jugadores: empate</div>';return}
+  deck.splice(deck.indexOf(next),1);
+  $('#game').innerHTML=`<div class="q">${STATS[k][0]}</div><div>Le toca a <b>${esc(teams[turn].n)}</b></div>
   <div class="vs" style="margin-top:14px"><div>${label(ref)}<div class="big">${ref[k]}</div></div><div>${label(next)}<div class="big" id="hid">?</div></div></div>
   <div class="row" id="act"><button class="main" data-a="1">▲ Mayor</button><button class="main" data-a="-1">▼ Menor</button></div>`;
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
@@ -149,15 +157,29 @@ function ap(){
 // ---- Nombrar 3 ----
 function categories(){
   const c=[];
-  const add=(t,f)=>{const l=P.filter(f);if(l.length>=4&&l.length<=P.length*.6)c.push({t,l})};
-  ['Arquero','Defensor','Mediocampista','Delantero'].forEach(pos=>add(pos==='Defensor'?'Defensores':pos+'s',p=>p.pos===pos));
-  [30,50,70].forEach(n=>add(`con más de ${n} partidos`,p=>p.pj>n));
-  [3,10].forEach(n=>add(`con menos de ${n} partidos`,p=>p.pj<n));
-  add('con al menos 1 gol',p=>p.g>0);add('con 5 goles o más',p=>p.g>=5);
-  add('con más de 20 partidos y sin goles',p=>p.pj>20&&!p.g);
-  add('con 5 asistencias o más',p=>p.a>=5);add('que fueron expulsados',p=>p.exp>0);
-  add('que arrancaron más veces en el banco que de titular',p=>p.sup>p.tit);
-  add('defensores que hicieron goles',p=>p.pos==='Defensor'&&p.g>0);
+  // Solo categorías con pocas respuestas válidas (entre 4 y 10)
+  const add=(t,f)=>{const l=P.filter(f);if(l.length>=4&&l.length<=10)c.push({t,l})};
+  const POS={Arquero:'arqueros',Defensor:'defensores',Mediocampista:'mediocampistas',Delantero:'delanteros'};
+  for(const [pos,n] of Object.entries(POS)){
+    const is=f=>p=>p.pos===pos&&f(p);
+    add(n+' con más de 30 partidos',is(p=>p.pj>30));
+    add(n+' con menos de 10 partidos',is(p=>p.pj<10));
+    add(n+' que hicieron goles',is(p=>p.g>0));
+    add(n+' sin ningún gol y con más de 5 partidos',is(p=>!p.g&&p.pj>5));
+    add(n+' con al menos una asistencia',is(p=>p.a>0));
+    add(n+' que fueron expulsados',is(p=>p.exp>0));
+  }
+  [[5,15],[15,40],[40,70]].forEach(([a,b])=>add(`jugadores con entre ${a} y ${b} partidos`,p=>p.pj>=a&&p.pj<=b));
+  add('con exactamente 1 o 2 goles',p=>p.g===1||p.g===2);
+  add('con más asistencias que goles',p=>p.a>p.g);
+  add('con goles pero sin ninguna asistencia',p=>p.g>0&&!p.a);
+  add('con más de 40 partidos y menos de 3 goles',p=>p.pj>40&&p.g<3);
+  add('con menos de 20 partidos y al menos 1 gol',p=>p.pj<20&&p.g>0);
+  add('que nunca fueron suplentes y tienen más de 5 partidos',p=>!p.sup&&p.pj>5);
+  add('que arrancaron en el banco más de 10 veces',p=>p.sup>10);
+  add('con más de una expulsión',p=>p.exp>1);
+  add('con camiseta del 1 al 10 y más de 20 partidos',p=>+p.num>=1&&+p.num<=10&&p.pj>20);
+  Object.keys(SEASONS).forEach(s=>add('que debutaron en el '+s,p=>DEBUT[p.name]===s));
   return c;
 }
 let deckN=[];
