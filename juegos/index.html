@@ -319,7 +319,7 @@ function fn(){
 
 // ---- Torneo ----
 const POTS0=[['Guayo','Lofa','Colo','Pancho','Plancha','Lombar','Gero','Javito','Mago'],['Lucas','Damasco','Feli','Pola','Carre','Bocha','Pocho','Pala','Juampi'],['Chute','Turro','Joaco','Toro','Chiro','Marciano','Joaco R','Ema','Facu']];
-let T=(()=>{try{return JSON.parse(localStorage.getItem('wt'))}catch(e){return null}})()||{pots:POTS0,off:[],teams:null,br:null};
+let T=(()=>{try{return JSON.parse(localStorage.getItem('wt'))}catch(e){return null}})()||{pots:JSON.parse(JSON.stringify(POTS0)),off:[],teams:null,br:null};
 const tsave=()=>{try{localStorage.setItem('wt',JSON.stringify(T))}catch(e){}};
 let editMode=false,activeMatch=null;
 const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -375,17 +375,19 @@ function tn(){
     ${editMode?`<div class="row"><input id="np${i}" placeholder="Agregar al bombo ${i+1}" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:#000;color:#fff"><button class="small" data-add="${i}">Agregar</button></div>`:''}</div>`).join('')}
     <div class="q">${n} jugadores · ${nT>=2?nT+' equipos':'faltan para armar equipos'}</div>
     ${n%3&&nT>=2?`<div style="color:#999;font-size:14px">${n%3===1?'Sobra 1 jugador: va de cuarto en un equipo':'Sobran 2 jugadores: van de cuarto en dos equipos'}</div>`:''}
-    <div class="row"><button class="main" id="draw" ${nT<2?'disabled':''}>Sortear equipos</button><button id="ed">${editMode?'Listo':'Editar bombos'}</button><button id="all">Marcar a todos</button></div>`;
+    <div class="row"><button class="main" id="draw" ${nT<2?'disabled':''}>Sortear equipos</button><button id="ed">${editMode?'Listo':'Editar bombos'}</button><button id="all">Marcar a todos</button></div>
+    <div class="row"><button id="rst" class="small">Reiniciar todo (bombos originales)</button></div>`;
     document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>togglePlayer(e.dataset.p));
     document.querySelectorAll('[data-add]').forEach(e=>e.onclick=()=>addPlayer(+e.dataset.add));
     $('#draw').onclick=()=>{sortear();tn()};$('#ed').onclick=()=>{editMode=!editMode;tn()};$('#all').onclick=()=>{T.off=[];tsave();tn()};
+    $('#rst').onclick=()=>{if(!confirm('Se borran los cambios en los bombos y el torneo. ¿Seguro?'))return;T={pots:JSON.parse(JSON.stringify(POTS0)),off:[],teams:null,br:null};editMode=false;activeMatch=null;tnView='p';$('#vsinfo').textContent='';tsave();tn()};
     return;
   }
   const fin=T.br[T.br.length-1][0],champ=fin.w;
   $('#game').innerHTML=`${champ!=null?`<div class="big" style="font-size:34px">🏆 ${esc(T.teams[champ].n)}</div><div class="q ok">${members(champ)}</div>`:''}
   <div class="row"><button data-v="p" class="${tnView==='p'?'main':''}">Partidos</button><button data-v="e" class="${tnView==='e'?'main':''}">Equipos</button></div>
   ${tnView==='e'?`<div class="q">Equipos</div><div style="color:#999;font-size:14px">El capitán es el del bombo 1</div><div class="vs" style="text-align:left;margin-top:10px">${T.teams.map(t=>`<div><b>${esc(t.n)}</b><br>${t.m.map((x,k)=>`${esc(x.name)}${k===0?' ⭐':''} <small style="color:#777">B${x.pot}</small>`).join('<br>')}</div>`).join('')}</div>`:fixture()}
-  <div class="row" style="margin-top:20px"><button id="newt">Nuevo sorteo / cambiar jugadores</button></div>`;
+  <div class="row" style="margin-top:20px"><button id="newt">Reiniciar torneo</button></div>`;
   document.querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>{tnView=e.dataset.v;tn()});
   document.querySelectorAll('[data-win]').forEach(e=>e.onclick=()=>{const[r,i,t]=e.dataset.win.split(',').map(Number);T.br[r][i].w=t;activeMatch=null;$('#vsinfo').textContent='';tsave();tn()});
   document.querySelectorAll('[data-undo]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.undo.split(',').map(Number);clearFrom(r,i);tsave();tn()});
@@ -400,7 +402,7 @@ function tn(){
   document.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>{const[r,i]=e.dataset.close.split(',').map(Number);
     if(teams[0].p===teams[1].p)return alert('Empate: desempaten con ¿Quién soy?');
     T.br[r][i].w=teams[0].p>teams[1].p?activeMatch[2]:activeMatch[3];activeMatch=null;$('#vsinfo').textContent='';tsave();tn()});
-  $('#newt').onclick=()=>{if(T.br.flat().some(m=>m.w!=null)&&!confirm('Se pierde el torneo en curso. ¿Seguro?'))return;T.teams=null;T.br=null;activeMatch=null;$('#vsinfo').textContent='';tsave();tn()};
+  $('#newt').onclick=()=>{if(!confirm('Se pierde el torneo en curso. ¿Seguro?'))return;T.teams=null;T.br=null;T.off=[];tnView='p';activeMatch=null;$('#vsinfo').textContent='';tsave();tn()};
 }
 
 const GAMES={mm,ap,nm,qs,hs,fn,tn};
