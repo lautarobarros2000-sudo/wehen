@@ -134,12 +134,12 @@ function mmShot(st,i){
     const msg=ok?'<span class="ok">¡Metió!</span>':'<span class="no">Erró</span>';
     if(i===0){$('#act').innerHTML=msg+'<button class="main" id="go">Tira '+esc(teams[1-t].n)+'</button>';$('#go').onclick=()=>mmShot(st,1);return}
     const [x,y]=[st.res[0],st.res[1]];
-    let res,nf=st.first,btn='Nueva ronda';
-    if(x&&y){res='Metieron los dos: seguimos';btn='Siguiente ronda'}
+    let res,nf=st.first,btn='Siguiente ronda',fin=false;
+    if(x&&y){res='Metieron los dos: seguimos'}
     else if(!x&&!y){res='Erraron los dos: se repite'}
-    else{const w=x?0:1;point(w);res='Punto para <b>'+esc(teams[w].n)+'</b>';nf=1-st.first}
+    else{const w=x?0:1;point(w);fin=true;res='🏆 Ganó el mata-mata <b>'+esc(teams[w].n)+'</b> (+1 punto)';btn='Nuevo mata-mata';nf=1-st.first}
     $('#act').innerHTML=msg+'<div class="q">'+res+'</div><button class="main" id="go">'+btn+'</button>';
-    $('#go').onclick=()=>mmRound(nf);
+    $('#go').onclick=()=>fin?mm():mmRound(nf);if(fin)turn=nf;score();
   });
 }
 
