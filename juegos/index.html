@@ -214,10 +214,10 @@ function nmRound(st,i=0,res=[null,null]){
   const t=i===0?st.first:1-st.first;turn=t;score();clearInterval(timer);
   $('#game').innerHTML=`<div style="color:#999">Ronda ${st.r+1}</div><div>Nombrá un jugador...</div><div class="q">${esc(st.c.t)}</div>
   <div style="font-size:20px;margin-top:10px">Tira <b>${esc(teams[t].n)}</b>${i===1?` · ${esc(teams[st.first].n)} ${res[0]?'<span class="ok">acertó</span>':'<span class="no">erró</span>'}`:''}</div>
-  <div class="big" id="clk">15</div>
+  <div class="big" id="clk">30</div>
   <div class="row"><button class="main" id="ok">✅ Acertó</button><button class="main" id="ko">❌ Erró</button></div>
-  <div class="row"><button class="small" id="st">Reloj 15s</button><button class="small" id="sh">Ver respuestas</button></div><div class="chips" id="ans"></div>`;
-  $('#st').onclick=()=>{clearInterval(timer);let s=15;$('#clk').textContent=s;timer=setInterval(()=>{$('#clk').textContent=--s;if(s<=0){clearInterval(timer);$('#clk').textContent='¡Tiempo!'}},1000)};
+  <div class="row"><button class="small" id="st">Reloj 30s</button><button class="small" id="sh">Ver respuestas</button></div><div class="chips" id="ans"></div>`;
+  $('#st').onclick=()=>{clearInterval(timer);let s=30;$('#clk').textContent=s;timer=setInterval(()=>{$('#clk').textContent=--s;if(s<=0){clearInterval(timer);$('#clk').textContent='¡Tiempo!'}},1000)};
   $('#sh').onclick=()=>{$('#ans').innerHTML=st.c.l.map(p=>`<span>${label(p)}</span>`).join('')};
   const done=ok=>{
     clearInterval(timer);res[i]=ok;
