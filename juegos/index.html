@@ -65,7 +65,7 @@ button{min-height:44px}
 <nav>
   <button data-g="mm">Mayor o menor</button>
   <button data-g="ap">Aproximación</button>
-  <button data-g="nm">Nombrar 3</button>
+  <button data-g="nm">Nombrar</button>
   <button data-g="qs">¿Quién soy?</button>
   <button data-g="hs">Historia</button>
   <button data-g="fn">Final</button>
@@ -172,11 +172,11 @@ function ap(){
   };
 }
 
-// ---- Nombrar 3 ----
+// ---- Nombrar ----
 function categories(){
   const c=[];
   // Solo categorías con pocas respuestas válidas (entre 4 y 10)
-  const add=(t,f)=>{const l=P.filter(f);if(l.length>=4&&l.length<=10)c.push({t,l})};
+  const add=(t,f)=>{const l=P.filter(f);if(l.length>=4&&l.length<=20)c.push({t,l})};
   const POS={Arquero:'arqueros',Defensor:'defensores',Mediocampista:'mediocampistas',Delantero:'delanteros'};
   for(const [pos,n] of Object.entries(POS)){
     const is=f=>p=>p.pos===pos&&f(p);
@@ -203,21 +203,21 @@ function categories(){
 let deckN=[];
 // Nombrar 3 estilo mata-mata: se alternan; el que erra solo pierde y el otro suma 1 punto
 function nm(){
-  $('#game').innerHTML=`<div class="q">Nombrar jugadores · mata-mata</div>
-  <div style="color:#999;font-size:14px">Cada equipo tiene su propia categoría, así no se copian lo que se dice en voz alta. Nombra uno y después el otro, y quien presenta marca si acertó o no.<br>Si uno acierta y el otro erra, gana el que acertó (+1 punto). Si aciertan los dos, siguen. Si erran los dos, se repite.</div>
+  $('#game').innerHTML=`<div class="q">Nombrar · mata-mata</div>
+  <div style="color:#999;font-size:14px">Cada equipo tiene su propia categoría y tiene que nombrar varios jugadores (la cantidad depende de cuántos hay posibles) antes de que se acabe el reloj. Así no se copian lo que se dice en voz alta. Quien presenta marca si los nombró o no.<br>Si uno acierta y el otro erra, gana el que acertó (+1 punto). Si aciertan los dos, siguen. Si erran los dos, se repite.</div>
   <div class="row">Empieza: <button class="small" data-t="0">${esc(teams[0].n)}</button><button class="small" data-t="1">${esc(teams[1].n)}</button></div>
   <div class="row"><button class="main" id="go">Arrancar</button></div>`;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{turn=+b.dataset.t;score()});
   $('#go').onclick=()=>{nmRound({first:turn,r:0})};
 }
-const nextCat=()=>{if(!deckN.length)deckN=shuffle(categories());return deckN.pop()};
+const nextCat=()=>{if(!deckN.length)deckN=shuffle(categories());const c=deckN.pop();c.n=Math.max(2,Math.min(6,Math.round(c.l.length*0.4)));return c};
 function nmRound(st,i=0,res=[null,null]){
   if(i===0)st.cs=[nextCat(),nextCat()];const c=st.cs[i];
   const t=i===0?st.first:1-st.first;turn=t;score();clearInterval(timer);
-  $('#game').innerHTML=`<div style="color:#999">Ronda ${st.r+1}</div><div>Nombrá un jugador...</div><div class="q">${esc(c.t)}</div>
+  $('#game').innerHTML=`<div style="color:#999">Ronda ${st.r+1}</div><div>Nombrá <b>${c.n}</b> jugadores... <span style="color:#777">(hay ${c.l.length} posibles)</span></div><div class="q">${esc(c.t)}</div>
   <div style="font-size:20px;margin-top:10px">Tira <b>${esc(teams[t].n)}</b>${i===1?` · ${esc(teams[st.first].n)} ${res[0]?'<span class="ok">acertó</span>':'<span class="no">erró</span>'}`:''}</div>
   <div class="big" id="clk">30</div>
-  <div class="row"><button class="main" id="ok">✅ Acertó</button><button class="main" id="ko">❌ Erró</button></div>
+  <div class="row"><button class="main" id="ok">✅ Los nombró</button><button class="main" id="ko">❌ No llegó</button></div>
   <div class="row"><button class="small" id="st">Reloj 30s</button><button class="small" id="sh">Ver respuestas</button></div><div class="chips" id="ans"></div>`;
   $('#st').onclick=()=>{clearInterval(timer);let s=30;$('#clk').textContent=s;timer=setInterval(()=>{$('#clk').textContent=--s;if(s<=0){clearInterval(timer);$('#clk').textContent='¡Tiempo!'}},1000)};
   $('#sh').onclick=()=>{$('#ans').innerHTML=c.l.map(p=>`<span>${label(p)}</span>`).join('')};
@@ -228,7 +228,7 @@ function nmRound(st,i=0,res=[null,null]){
     if(x&&y){msg='Acertaron los dos: seguimos';btn='Siguiente ronda';fn=()=>nmRound({...st,r:st.r+1})}
     else if(!x&&!y){msg='Erraron los dos: se repite';btn='Repetir ronda';fn=()=>nmRound({...st,r:st.r+1})}
     else{const w=x?0:1;point(w);turn=1-st.first;score();msg='🏆 Ganó el mata-mata <b>'+esc(teams[w].n)+'</b> (+1 punto)';btn='Nuevo mata-mata';fn=nm}
-    $('#game').innerHTML=`<div style="color:#999;font-size:14px">${esc(teams[st.first].n)}: ${esc(st.cs[0].t)}<br>${esc(teams[1-st.first].n)}: ${esc(st.cs[1].t)}</div><div>${esc(teams[st.first].n)}: ${x?'<span class="ok">acertó</span>':'<span class="no">erró</span>'} · ${esc(teams[1-st.first].n)}: ${y?'<span class="ok">acertó</span>':'<span class="no">erró</span>'}</div><div class="q">${msg}</div>
+    $('#game').innerHTML=`<div style="color:#999;font-size:14px">${esc(teams[st.first].n)}: (${st.cs[0].n}) ${esc(st.cs[0].t)}<br>${esc(teams[1-st.first].n)}: (${st.cs[1].n}) ${esc(st.cs[1].t)}</div><div>${esc(teams[st.first].n)}: ${x?'<span class="ok">acertó</span>':'<span class="no">erró</span>'} · ${esc(teams[1-st.first].n)}: ${y?'<span class="ok">acertó</span>':'<span class="no">erró</span>'}</div><div class="q">${msg}</div>
     <div class="row"><button class="main" id="go">${btn}</button><button class="small" id="sh">Ver respuestas</button></div><div class="chips" id="ans"></div>`;
     $('#go').onclick=fn;$('#sh').onclick=()=>{$('#ans').innerHTML=st.cs.map((k,j)=>`<div style="width:100%;color:#999">${esc(teams[j?1-st.first:st.first].n)}: ${esc(k.t)}</div>`+k.l.map(p=>`<span>${label(p)}</span>`).join('')).join('')};
   };
@@ -395,8 +395,8 @@ function togglePlayer(n){if(editMode){T.pots=T.pots.map(p=>p.filter(x=>x!==n));T
 function addPlayer(i){const v=$('#np'+i).value.trim();if(!v||T.pots.flat().includes(v))return;T.pots[i].push(v);tsave();tn()}
 function matchMenu(){
   if(!activeMatch)return;const[,,a,b]=activeMatch;
-  $('#game').innerHTML=`<div class="q">${esc(T.teams[a].n)} vs ${esc(T.teams[b].n)}</div><div>Elegí el juego (sugerido: Mayor o menor, Aproximación y Nombrar 3; si empatan, ¿Quién soy?)</div>
-    <div class="row">${[['mm','Mayor o menor'],['ap','Aproximación'],['nm','Nombrar 3'],['qs','¿Quién soy?'],['hs','Historia']].map(([k,n])=>`<button data-go="${k}">${n}</button>`).join('')}</div>
+  $('#game').innerHTML=`<div class="q">${esc(T.teams[a].n)} vs ${esc(T.teams[b].n)}</div><div>Elegí el juego (sugerido: Mayor o menor, Aproximación y Nombrar; si empatan, ¿Quién soy?)</div>
+    <div class="row">${[['mm','Mayor o menor'],['ap','Aproximación'],['nm','Nombrar'],['qs','¿Quién soy?'],['hs','Historia']].map(([k,n])=>`<button data-go="${k}">${n}</button>`).join('')}</div>
     <div class="row"><button class="main" id="close2">🏁 Cerrar partido y marcar ganador</button><button id="back">Volver al torneo</button></div>`;
   document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>document.querySelector(`nav [data-g=${x.dataset.go}]`).click());
   $('#close2').onclick=cerrarPartido;$('#back').onclick=()=>document.querySelector('nav [data-g=tn]').click();$('#game').scrollIntoView({block:'nearest'});
@@ -418,7 +418,7 @@ function fixture(){
     return `<div class="box" style="margin-top:8px;padding:12px;${act?'border-color:var(--gold)':''}"><div style="text-align:left;color:#777;font-size:12px">Partido ${n}</div><div class="vs" style="text-align:left"><div>${slotLabel(m.a)}</div><div>${slotLabel(m.b)}</div></div>
     ${m.w!=null?`<div class="row"><span class="ok">✓ Ganó ${esc(T.teams[m.w].n)}</span><button class="small" data-undo="${r},${i}">Deshacer</button></div>`
      :rdy?`<div class="row"><button class="main" data-play="${r},${i}">Jugar</button>${act?`<button data-close="${r},${i}">Cerrar con el marcador (${teams[0].p}-${teams[1].p})</button>`:''}<button data-win="${r},${i},${a}">Ganó ${esc(T.teams[a].n)}</button><button data-win="${r},${i},${b}">Ganó ${esc(T.teams[b].n)}</button></div>`:''}</div>`}).join('')}`).join('');
-  return top+`<div style="color:#999;font-size:14px;margin-top:12px">Cada partido: 1 ronda de Mayor o menor, 1 de Aproximación y 1 de Nombrar 3. Si empatan, ¿Quién soy?</div>`+list;
+  return top+`<div style="color:#999;font-size:14px;margin-top:12px">Cada partido: 1 ronda de Mayor o menor, 1 de Aproximación y 1 de Nombrar. Si empatan, ¿Quién soy?</div>`+list;
 }
 function tn(){
   if(!T.teams){
