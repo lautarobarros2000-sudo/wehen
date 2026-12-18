@@ -293,10 +293,10 @@ function qs(){
     p.nick?`Me dicen "${p.nick}"`:`Mi nombre empieza con ${p.name[0]}`];
   let n=1,shown=true;
   const draw=(done)=>{
-    const val=n<=2?3:n<=4?2:1;
+    const PTS=[3,3,2,1,1,1],val=PTS[n-1];
     $('#game').innerHTML=`<div>¿Quién soy? · ${done?'resuelto':'vale '+val+(val>1?' puntos':' punto')}</div>
     <div style="margin-top:10px;color:#777;font-size:13px">Respuesta (no la leas)</div><div style="display:flex;align-items:center;justify-content:center;gap:12px"><div id="nm" style="font-size:26px;font-weight:800;color:var(--gold)">${shown?esc(p.name):'••••••'}</div><button class="small" id="eye" aria-label="${shown?'Ocultar nombre':'Mostrar nombre'}" style="font-size:20px;padding:6px 10px">${shown?'👁️':'🙈'}</button></div>
-    ${clues.slice(0,n).map(c=>`<div class="q">${esc(c)}</div>`).join('')}
+    ${clues.slice(0,n).map((c,i)=>`<div class="q">${esc(c)} <small style="color:var(--gold)">(${PTS[i]})</small></div>`).join('')}
     
     <div class="row">${done?'':`<button class="main" id="more" ${n===clues.length?'disabled':''}>Otra pista</button>${teams.map((t,i)=>`<button data-w="${i}">Adivinó ${esc(t.n)}</button>`).join('')}<button id="give">Nadie</button>`}<button id="nx">Siguiente jugador</button></div>`;
     $('#eye').onclick=()=>{shown=!shown;draw(done)};
