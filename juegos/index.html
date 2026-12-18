@@ -198,6 +198,9 @@ function categories(){
   add('con más de una expulsión',p=>p.exp>1);
   add('con camiseta del 1 al 10 y más de 20 partidos',p=>+p.num>=1&&+p.num<=10&&p.pj>20);
   Object.keys(SEASONS).forEach(s=>add('que debutaron en el '+s,p=>DEBUT[p.name]===s));
+  const any=new Set(Object.values(AW).flatMap(s=>[...s]));
+  add('que ganaron algún Wehen Award',p=>any.has(p.name));
+  Object.entries(AW).forEach(([y,s])=>add('que ganaron un premio en los Wehen Awards '+y,p=>s.has(p.name)));
   return c;
 }
 let deckN=[];
@@ -238,10 +241,10 @@ function nmRound(st,i=0,res=[null,null]){
 // ---- Datos de temporadas y premios ----
 const SEASONS={'Apertura 2023':1601173728,'Clausura 2023':384156271,'Apertura 2024':700061613,'Clausura 2024':1144480152,'Apertura 2025':1056634428,'Clausura 2025':1056319980,'Apertura 2026':678289834,'Clausura 2026':884594158};
 const AWARDS_GID=1050559397;
-let HIST=[],DEBUT={};
+let HIST=[],DEBUT={},AW={};
 const rows=t=>t.split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim()));
 function buildHistory(csv){
-  HIST=[{c:'Palmarés',q:'¿Qué copa ganó Wehen en el Apertura 2024?',r:'La Copa de Oro'}];DEBUT={};
+  AW={};HIST=[{c:'Palmarés',q:'¿Qué copa ganó Wehen en el Apertura 2024?',r:'La Copa de Oro'}];DEBUT={};
   for(const [season,gid] of Object.entries(SEASONS)){
     const R=rows(csv[gid]);let tipo=null;const ms=[];
     for(const r of R){
@@ -276,6 +279,7 @@ function buildHistory(csv){
   (A[0]||[]).forEach((h,col)=>{const y=(h.match(/EDICIÓN (\d{4})/)||[])[1];if(!y)return;
     for(const r of A.slice(2)){const cat=r[col],w=[r[col+1],r[col+2]].join(' ').trim();if(!cat||!w)continue;
       const w2=cat==='Mejor dupla'?[r[col+3],r[col+4]].join(' ').trim():'';
+      (AW[y]??=new Set()).add(w);if(w2)AW[y].add(w2);
       HIST.push({c:'Premios',q:`¿Quién ganó "${cat}" en los Wehen Awards ${y}?`,r:w2?w+' y '+w2:w})}});
 }
 
